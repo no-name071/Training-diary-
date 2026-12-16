@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff">
+<title>Дневник тренировок</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--text:#1a1a1a;--muted:#6b7280;--accent:#2563eb;--border:#e5e7eb;--danger:#dc2626;--ok:#16a34a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);padding-bottom:70px}
+header{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--border);padding:12px 16px;z-index:10;display:flex;justify-content:space-between;align-items:center}
+header h1{font-size:18px;margin:0}
+main{padding:12px}
+.card{background:var(--card);border-radius:12px;padding:14px;margin-bottom:12px;border:1px solid var(--border)}
+.btn{display:inline-block;padding:10px 14px;border-radius:10px;border:none;background:var(--accent);color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+.btn.secondary{background:#e5e7eb;color:#1a1a1a}
+.btn.danger{background:var(--danger)}
+.btn.small{padding:6px 10px;font-size:13px;border-radius:8px}
+.btn.block{display:block;width:100%;text-align:center}
+input,select{font-size:16px;padding:8px;border:1px solid var(--border);border-radius:8px;width:100%;background:#fff}
+label{font-size:13px;color:var(--muted);display:block;margin-bottom:4px}
+.row{display:flex;gap:8px;align-items:end;margin-bottom:8px}
+.row > div{flex:1}
+.muted{color:var(--muted);font-size:13px}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--border);display:flex;justify-content:space-around;padding:8px 0;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+.nav button{background:none;border:none;font-size:12px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;padding:4px 12px}
+.nav button.active{color:var(--accent)}
+.nav .ico{font-size:18px}
+.exercise{border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:10px;background:#fff}
+.exercise h3{margin:0 0 8px;font-size:15px}
+.set-row{display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap}
+.set-row input{width:64px;padding:6px}
+.set-row .rpe{width:56px}
+.badge{display:inline-block;background:#eef2ff;color:#3730a3;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600}
+.pr{background:#dcfce7;color:#166534}
+.quick{display:flex;gap:4px}
+.quick button{padding:6px 8px;font-size:13px;border-radius:8px;border:1px solid var(--border);background:#fff;cursor:pointer}
+.chart{width:100%;height:180px}
+.tab-content{display:none}
+.tab-content.active{display:block}
+.section-title{font-size:16px;font-weight:700;margin:16px 0 8px}
+.empty{text-align:center;color:var(--muted);padding:24px}
+.swatch{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.swatch .badge{font-size:11px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1 id="headerTitle">Дневник</h1>
+  <span id="headerDate" class="muted"></span>
+</header>
+
+<main>
+  <!-- ГЛАВНАЯ -->
+  <div id="tab-home" class="tab-content active">
+    <button class="btn block" id="btnNewWorkout" style="margin-bottom:12px">+ Начать тренировку</button>
+    <div class="section-title">Последние тренировки</div>
+    <div id="workoutList"></div>
+  </div>
+
+  <!-- ТРЕНИРОВКА -->
+  <div id="tab-workout" class="tab-content">
+    <div id="workoutEditor"></div>
+  </div>
+
+  <!-- ШАБЛОНЫ -->
+  <div id="tab-templates" class="tab-content">
+    <button class="btn block" id="btnNewTemplate" style="margin-bottom:12px">+ Новый шаблон</button>
+    <div id="templateList"></div>
+  </div>
+
+  <!-- СТАТИСТИКА -->
+  <div id="tab-stats" class="tab-content">
+    <div class="section-title">Объём за неделю (пн–вс)</div>
+    <div class="card" id="weekVolume"></div>
+    <div class="section-title">Объём за месяц</div>
+    <div class="card" id="monthVolume"></div>
+    <div class="section-title">Прогресс по упражнению (макс. вес)</div>
+    <div class="card">
+      <select id="statExerciseSelect"></select>
+      <div id="exerciseProgress"></div>
+    </div>
+    <div class="section-title">Личные рекорды</div>
+    <div id="prList"></div>
+    <div class="section-title">Замеры тела</div>
+    <div id="measureList"></div>
+  </div>
+
+  <!-- ЗАМЕРЫ -->
+  <div id="tab-measure" class="tab-content">
+    <div class="card">
+      <div class="section-title" style="margin-top:0">Новый замер</div>
+      <div class="row"><div><label>Вес (кг)</label><input type="number" id="mWeight" step="0.1"></div>
+      <div><label>Грудь</label><input type="number" id="mChest" step="0.1"></div></div>
+      <div class="row"><div><label>Талия</label><input type="number" id="mWaist" step="0.1"></div>
+      <div><label>Бёдра</label><input type="number" id="mHips" step="0.1"></div></div>
+      <div class="row"><div><label>Руки</label><input type="number" id="mArms" step="0.1"></div>
+      <div><label>Ноги</label><input type="number" id="mLegs" step="0.1"></div></div>
+      <button class="btn block" id="btnSaveMeasure">Сохранить замер</button>
+    </div>
+    <div class="section-title">История замеров</div>
+    <div id="measureHistory"></div>
+  </div>
+</main>
+
+<nav class="nav">
+  <button data-tab="home" class="active"><span class="ico">🏠</span>Главная</button>
+  <button data-tab="workout"><span class="ico">🏋️</span>Тренировка</button>
+  <button data-tab="templates"><span class="ico">📋</span>Шаблоны</button>
+  <button data-tab="stats"><span class="ico">📊</span>Статистика</button>
+  <button data-tab="measure"><span class="ico">📏</span>Замеры</button>
+</nav>
+
+<script>
+// ===== Хранилище =====
+const DB = {
+  workouts: JSON.parse(localStorage.getItem('tw_workouts') || '[]'),
+  templates: JSON.parse(localStorage.getItem('tw_templates') || '[]'),
+  measures: JSON.parse(localStorage.getItem('tw_measures') || '[]'),
+  current: JSON.parse(localStorage.getItem('tw_current') || 'null')
+};
+function save(){
+  localStorage.setItem('tw_workouts', JSON.stringify(DB.workouts));
+  localStorage.setItem('tw_templates', JSON.stringify(DB.templates));
+  localStorage.setItem('tw_measures', JSON.stringify(DB.measures));
+  localStorage.setItem('tw_current', JSON.stringify(DB.current));
+}
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function fmtDate(ts){ const d = new Date(ts); return d.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'2-digit'}); }
+function fmtDateTime(ts){ const d = new Date(ts); return d.toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}); }
+
+// ===== Навигация =====
+document.querySelectorAll('.nav button').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+    document.getElementById('tab-'+b.dataset.tab).classList.add('active');
+    if(b.dataset.tab === 'stats') renderStats();
+    if(b.dataset.tab === 'measure') renderMeasures();
+  });
+});
+function switchTab(name){
+  document.querySelector(`.nav button[data-tab="${name}"]`).click();
+}
+
+// ===== Главная =====
+function renderHome(){
+  const list = document.getElementById('workoutList');
+  if(DB.workouts.length === 0){
+    list.innerHTML = '<div class="empty">Пока нет тренировок</div>';
+    return;
+  }
+  const sorted = [...DB.workouts].sort((a,b)=>b.date-a.date);
+  list.innerHTML = sorted.slice(0,20).map(w=>{
+    const vol = w.exercises.reduce((s,e)=>s + e.sets.reduce((ss,x)=>ss + (x.weight||0)*(x.reps||0),0), 0);
+    return `<div class="card" onclick="openWorkout('${w.id}')" style="cursor:pointer">
+      <div style="display:flex;justify-content:space-between">
+        <b>${escapeHtml(w.name || 'Тренировка')}</b>
+        <span class="muted">${fmtDate(w.date)}</span>
+      </div>
+      <div class="muted">${w.exercises.length} упр. · объём ${Math.round(vol)} кг</div>
+    </div>`;
+  }).join('');
+}
+function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+// ===== Тренировка =====
+document.getElementById('btnNewWorkout').addEventListener('click', ()=>{
+  DB.current = { id: uid(), date: Date.now(), name: '', exercises: [] };
+  save();
+  renderWorkoutEditor();
+  switchTab('workout');
+});
+function openWorkout(id){
+  const w = DB.workouts.find(x=>x.id===id);
+  if(!w) return;
+  DB.current = JSON.parse(JSON.stringify(w));
+  save();
+  renderWorkoutEditor();
+  switchTab('workout');
+}
+
+function lastWeightFor(exName){
+  // ищем последний подход в последних тренировках
+  const sorted = [...DB.workouts].sort((a,b)=>b.date-a.date);
+  for(const w of sorted){
+    const ex = w.exercises.find(e=>e.name.toLowerCase() === exName.toLowerCase());
+    if(ex && ex.sets.length){
+      const last = ex.sets[ex.sets.length-1];
+      if(last && last.weight) return last.weight;
+    }
+  }
+  return 0;
+}
+
+function renderWorkoutEditor(){
+  const c = DB.current;
+  const el = document.getElementById('workoutEditor');
+  if(!c){
+    el.innerHTML = '<div class="empty">Нет активной тренировки. Нажми «Начать тренировку» на главной.</div>';
+    return;
+  }
+  const isTemplate = false;
+  let html = '';
+  html += `<div class="card">
+    <label>Название тренировки</label>
+    <input id="wName" value="${escapeHtml(c.name||'')}" placeholder="Например: День A — ноги">
+    <div class="muted" style="margin-top:6px">${fmtDateTime(c.date)}</div>
+  </div>`;
+
+  // выбор шаблона
+  if(c.exercises.length === 0 && DB.templates.length){
+    html += `<div class="card"><label>Загрузить шаблон</label>
+      <select id="templateSelect">${DB.templates.map(t=>`<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('')}</select>
+      <button class="btn small" style="margin-top:8px" id="btnLoadTemplate">Загрузить</button>
+    </div>`;
+  }
+
+  c.exercises.forEach((ex, ei)=>{
+    html += `<div class="exercise">
+      <h3>${escapeHtml(ex.name)}</h3>`;
+    ex.sets.forEach((s, si)=>{
+      html += `<div class="set-row">
+        <span class="muted" style="width:20px">${si+1}</span>
+        <input type="number" step="0.5" placeholder="кг" value="${s.weight??''}" onchange="updSet(${ei},${si},'weight',this.value)">
+        <input type="number" step="1" placeholder="повт" value="${s.reps??''}" onchange="updSet(${ei},${si},'reps',this.value)">
+        <input type="number" step="0.5" class="rpe" placeholder="RPE" value="${s.rpe??''}" onchange="updSet(${ei},${si},'rpe',this.value)">
+        <input type="number" step="1" placeholder="отдых с" value="${s.rest??''}" onchange="updSet(${ei},${si},'rest',this.value)">
+        <button class="btn small danger" onclick="removeSet(${ei},${si})">×</button>
+      </div>
+      <div class="quick" style="margin-bottom:6px">
+        <button onclick="quickWeight(${ei},${si},0.5)">+0,5 кг</button>
+        <button onclick="quickWeight(${ei},${si},1)">+1 кг</button>
+        <button onclick="quickRep(${ei},${si})">+1 повт</button>
+      </div>`;
+    });
+    html += `<button class="btn small secondary" onclick="addSet(${ei})">+ подход</button>`;
+    html += `<button class="btn small danger" style="margin-left:6px" onclick="removeExercise(${ei})">удалить упр.</button>`;
+    html += `</div>`;
+  });
+
+  html += `<div class="card">
+    <label>Добавить упражнение</label>
+    <input id="newExName" placeholder="Название упражнения">
+    <button class="btn small" style="margin-top:8px" id="btnAddExercise">+ Добавить</button>
+  </div>`;
+
+  html += `<div class="card">
+    <button class="btn block" id="btnFinishWorkout">Завершить тренировку</button>
+    <button class="btn secondary block" style="margin-top:8px" id="btnSaveAsTemplate">Сохранить как шаблон</button>
+    <button class="btn danger block" style="margin-top:8px" id="btnCancelWorkout">Отменить</button>
+  </div>`;
+
+  el.innerHTML = html;
+
+  document.getElementById('wName').addEventListener('input', e=>{ c.name = e.target.value; save(); });
+  document.getElementById('btnAddExercise').addEventListener('click', ()=>{
+    const name = document.getElementById('newExName').value.trim();
+    if(!name) return;
+    const w = lastWeightFor(name);
+    c.exercises.push({ name, sets: [{ weight: w || '', reps: '', rpe: '', rest: '' }] });
+    save(); renderWorkoutEditor();
+  });
+  const ts = document.getElementById('templateSelect');
+  if(ts){
+    document.getElementById('btnLoadTemplate').addEventListener('click', ()=>{
+      const t = DB.templates.find(x=>x.id===ts.value);
+      if(!t) return;
+      c.name = t.name;
+      t.exercises.forEach(te=>{
+        const w = lastWeightFor(te.name);
+        c.exercises.push({ name: te.name, sets: Array.from({length: te.setsCount||1}, ()=>({weight:w||'', reps:'', rpe:'', rest:''})) });
+      });
+      save(); renderWorkoutEditor();
+    });
+  }
+  document.getElementById('btnFinishWorkout').addEventListener('click', ()=>{
+    if(!c.exercises.length){ alert('Добавь хотя бы одно упражнение'); return; }
+    DB.workouts.push(JSON.parse(JSON.stringify(c)));
+    DB.current = null;
+    save();
+    renderHome(); switchTab('home');
+  });
+  document.getElementById('btnSaveAsTemplate').addEventListener('click', ()=>{
+    const name = prompt('Название шаблона:', c.name || 'Шаблон');
+    if(!name) return;
+    const t = {
+      id: uid(),
+      name,
+      exercises: c.exercises.map(e=>({ name: e.name, setsCount: e.sets.length }))
+    };
+    DB.templates.push(t); save();
+    alert('Шаблон сохранён');
+  });
+  document.getElementById('btnCancelWorkout').addEventListener('click', ()=>{
+    if(confirm('Отменить текущую тренировку? Данные не сохранятся.')){
+      DB.current = null; save(); renderHome(); switchTab('home');
+    }
+  });
+}
+
+function updSet(ei, si, field, val){
+  const c = DB.current;
+  c.exercises[ei].sets[si][field] = val === '' ? '' : (field==='reps'||field==='rest'? parseInt(val): parseFloat(val));
+  save();
+}
+function quickWeight(ei, si, delta){
+  const s = DB.current.exercises[ei].sets[si];
+  const cur = parseFloat(s.weight) || 0;
+  s.weight = +(cur + delta).toFixed(1);
+  save(); renderWorkoutEditor();
+}
+function quickRep(ei, si){
+  const s = DB.current.exercises[ei].sets[si];
+  s.reps = (parseInt(s.reps)||0) + 1;
+  save(); renderWorkoutEditor();
+}
+function addSet(ei){
+  DB.current.exercises[ei].sets.push({weight:'',reps:'',rpe:'',rest:''});
+  save(); renderWorkoutEditor();
+}
+function removeSet(ei, si){
+  DB.current.exercises[ei].sets.splice(si,1);
+  save(); renderWorkoutEditor();
+}
+function removeExercise(ei){
+  if(confirm('Удалить упражнение?')){
+    DB.current.exercises.splice(ei,1);
+    save(); renderWorkoutEditor();
+  }
+}
+
+// ===== Шаблоны =====
+document.getElementById('btnNewTemplate').addEventListener('click', ()=>{
+  const name = prompt('Название шаблона:');
+  if(!name) return;
+  DB.templates.push({ id: uid(), name, exercises: [] });
+  save(); renderTemplates();
+});
+function renderTemplates(){
+  const list = document.getElementById('templateList');
+  if(!DB.templates.length){ list.innerHTML = '<div class="empty">Нет шаблонов</div>'; return; }
+  list.innerHTML = DB.templates.map(t=>`
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <b>${escapeHtml(t.name)}</b>
+        <button class="btn small danger" onclick="deleteTemplate('${t.id}')">удалить</button>
+      </div>
+      <div class="muted">${t.exercises.length} упр.</div>
+      <div class="swatch">${t.exercises.map(e=>`<span class="badge">${escapeHtml(e.name)} ×${e.setsCount}</span>`).join('')}</div>
+      <div style="margin-top:8px">
+        <input placeholder="Новое упражнение" id="addEx_${t.id}">
+        <button class="btn small" style="margin-top:6px" onclick="addTemplateExercise('${t.id}')">+ упражнение</button>
+      </div>
+    </div>
+  `).join('');
+}
+function addTemplateExercise(tid){
+  const t = DB.templates.find(x=>x.id===tid);
+  const inp = document.getElementById('addEx_'+tid);
+  const name = inp.value.trim();
+  if(!name) return;
+  const cnt = parseInt(prompt('Сколько подходов по умолчанию?', '3')) || 3;
+  t.exercises.push({ name, setsCount: cnt });
+  save(); renderTemplates();
+}
+function deleteTemplate(tid){
+  if(!confirm('Удалить шаблон?')) return;
+  DB.templates = DB.templates.filter(x=>x.id!==tid);
+  save(); renderTemplates();
+}
+
+// ===== Статистика =====
+function getWeekRange(){
+  const now = new Date();
+  const day = now.getDay() || 7; // 1=пн
+  const mon = new Date(now); mon.setDate(now.getDate() - (day-1)); mon.setHours(0,0,0,0);
+  const sun = new Date(mon); sun.setDate(mon.getDate()+7);
+  return [mon.getTime(), sun.getTime()];
+}
+function getMonthRange(){
+  const now = new Date();
+  const start = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+  const end = new Date(now.getFullYear(), now.getMonth()+1, 1).getTime();
+  return [start, end];
+}
+function volumeOf(w){
+  return w.exercises.reduce((s,e)=>s + e.sets.reduce((ss,x)=>ss + (x.weight||0)*(x.reps||0),0), 0);
+}
+function renderStats(){
+  const [ws,we] = getWeekRange();
+  const [ms,me] = getMonthRange();
+  const wVol = DB.workouts.filter(w=>w.date>=ws && w.date<we).reduce((s,w)=>s+volumeOf(w),0);
+  const mVol = DB.workouts.filter(w=>w.date>=ms && w.date<me).reduce((s,w)=>s+volumeOf(w),0);
+  document.getElementById('weekVolume').innerHTML = `<div style="font-size:24px;font-weight:700">${Math.round(wVol)} кг</div>`;
+  document.getElementById('monthVolume').innerHTML = `<div style="font-size:24px;font-weight:700">${Math.round(mVol)} кг</div>`;
+
+  // список упражнений
+  const names = new Set();
+  DB.workouts.forEach(w=>w.exercises.forEach(e=>names.add(e.name)));
+  const sel = document.getElementById('statExerciseSelect');
+  const cur = sel.value;
+  sel.innerHTML = [...names].sort().map(n=>`<option>${escapeHtml(n)}</option>`).join('');
+  if([...names].includes(cur)) sel.value = cur;
+  sel.onchange = ()=>renderExerciseProgress(sel.value);
+  if(names.size) renderExerciseProgress(sel.value);
+
+  // рекорды
+  const prs = {};
+  DB.workouts.forEach(w=>w.exercises.forEach(e=>{
+    let bestWeight = 0, best1RM = 0, bestVol = 0;
+    e.sets.forEach(s=>{
+      const wt = s.weight||0, rp = s.reps||0;
+      if(wt > bestWeight) bestWeight = wt;
+      const orm = wt * (1 + rp/30);
+      if(orm > best1RM) best1RM = orm;
+    });
+    bestVol = e.sets.reduce((ss,x)=>ss + (x.weight||0)*(x.reps||0),0);
+    if(!prs[e.name]) prs[e.name] = { weight:0, orm:0, vol:0 };
+    prs[e.name].weight = Math.max(prs[e.name].weight, bestWeight);
+    prs[e.name].orm = Math.max(prs[e.name].orm, best1RM);
+    prs[e.name].vol = Math.max(prs[e.name].vol, bestVol);
+  }));
+  const prList = document.getElementById('prList');
+  const keys = Object.keys(prs).sort();
+  if(!keys.length){ prList.innerHTML = '<div class="empty">Нет данных</div>'; }
+  else prList.innerHTML = keys.map(k=>`
+    <div class="card">
+      <b>${escapeHtml(k)}</b>
+      <div class="swatch">
+        <span class="badge">макс. вес: ${prs[k].weight} кг</span>
+        <span class="badge">1ПМ (Эпли): ${prs[k].orm.toFixed(1)} кг</span>
+        <span class="badge">лучший объём: ${Math.round(prs[k].vol)} кг</span>
+      </div>
+    </div>
+  `).join('');
+}
+function renderExerciseProgress(name){
+  const el = document.getElementById('exerciseProgress');
+  const points = [];
+  DB.workouts.forEach(w=>{
+    const ex = w.exercises.find(e=>e.name===name);
+    if(!ex) return;
+    const maxW = Math.max(...ex.sets.map(s=>s.weight||0), 0);
+    points.push({ date: w.date, weight: maxW });
+  });
+  points.sort((a,b)=>a.date-b.date);
+  if(points.length < 2){ el.innerHTML = '<div class="muted" style="margin-top:8px">Нужно минимум 2 тренировки</div>'; return; }
+  const W = 300, H = 140, P = 30;
+  const xs = points.map(p=>p.date), ys = points.map(p=>p.weight);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), maxY = Math.max(...ys)||1;
+  const px = x => P + (x-minX)/(maxX-minX||1)*(W-P*2);
+  const py = y => H-P - (y/maxY)*(H-P*2);
+  const path = points.map((p,i)=>(i?'L':'M')+px(p.date)+','+py(p.weight)).join(' ');
+  el.innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}">
+    <path d="${path}" fill="none" stroke="#2563eb" stroke-width="2"/>
+    ${points.map(p=>`<circle cx="${px(p.date)}" cy="${py(p.weight)}" r="3" fill="#2563eb"/>`).join('')}
+    <text x="4" y="14" font-size="10" fill="#6b7280">${maxY} кг</text>
+  </svg>`;
+}
+
+// ===== Замеры =====
+document.getElementById('btnSaveMeasure').addEventListener('click', ()=>{
+  const m = {
+    id: uid(), date: Date.now(),
+    weight: parseFloat(document.getElementById('mWeight').value) || null,
+    chest: parseFloat(document.getElementById('mChest').value) || null,
+    waist: parseFloat(document.getElementById('mWaist').value) || null,
+    hips: parseFloat(document.getElementById('mHips').value) || null,
+    arms: parseFloat(document.getElementById('mArms').value) || null,
+    legs: parseFloat(document.getElementById('mLegs').value) || null
+  };
+  DB.measures.push(m); save();
+  ['mWeight','mChest','mWaist','mHips','mArms','mLegs'].forEach(id=>document.getElementById(id).value='');
+  renderMeasures(); alert('Замер сохранён');
+});
+function renderMeasures(){
+  const el = document.getElementById('measureHistory');
+  if(!DB.measures.length){ el.innerHTML = '<div class="empty">Нет замеров</div>'; return; }
+  const sorted = [...DB.measures].sort((a,b)=>b.date-a.date);
+  el.innerHTML = sorted.map(m=>`
+    <div class="card">
+      <div style="display:flex;justify-content:space-between">
+        <b>${fmtDate(m.date)}</b>
+        <button class="btn small danger" onclick="deleteMeasure('${m.id}')">×</button>
+      </div>
+      <div class="swatch">
+        ${m.weight?`<span class="badge">вес ${m.weight}</span>`:''}
+        ${m.chest?`<span class="badge">грудь ${m.chest}</span>`:''}
+        ${m.waist?`<span class="badge">талия ${m.waist}</span>`:''}
+        ${m.hips?`<span class="badge">бёдра ${m.hips}</span>`:''}
+        ${m.arms?`<span class="badge">руки ${m.arms}</span>`:''}
+        ${m.legs?`<span class="badge">ноги ${m.legs}</span>`:''}
+      </div>
+    </div>
+  `).join('');
+}
+function deleteMeasure(id){
+  DB.measures = DB.measures.filter(x=>x.id!==id);
+  save(); renderMeasures();
+}
+
+// ===== Инициализация =====
+document.getElementById('headerDate').textContent = new Date().toLocaleDateString('ru-RU');
+renderHome();
+renderTemplates();
+if(DB.current){ renderWorkoutEditor(); } else {
+  document.getElementById('workoutEditor').innerHTML = '<div class="empty">Нет активной тренировки. Нажми «Начать тренировку» на главной.</div>';
+}
+</script>
+</body>
+</html>
